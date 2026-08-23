@@ -97,7 +97,7 @@ const JobApplicationModal: React.FC<JobApplicationModalProps> = ({
       // API base URL helper
       const apiBase = getApiBaseUrl();
 
-      // Convert resume file to Base64 for storage in MongoDB
+      // 1. Convert resume file to Base64 for storage in MongoDB
       let resumeBase64 = '';
       let resumeMimeType = 'application/pdf';
       if (resumeFile) {
@@ -114,6 +114,34 @@ const JobApplicationModal: React.FC<JobApplicationModalProps> = ({
         });
         resumeMimeType = resumeFile.type || 'application/pdf';
       }
+
+      // 2. Send Email with Attachment directly to HR using Web3Forms
+      const web3formData = new FormData();
+      web3formData.append("access_key", "fd0ebe88-bd79-4d56-9a8c-68731bb08712");
+      web3formData.append("subject", `New Job Application: ${cleanName} for ${positionTitle}`);
+      web3formData.append("Position", positionTitle);
+      web3formData.append("Full Name", cleanName);
+      web3formData.append("Email", cleanEmail);
+      web3formData.append("Phone", cleanPhone);
+      web3formData.append("Qualification", cleanQualification);
+      web3formData.append("Languages", cleanLanguages);
+      web3formData.append("Experience", cleanExperience);
+      
+      if (resumeFile) {
+        web3formData.append("Resume Attachment", resumeFile);
+      }
+
+      try {
+        await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          body: web3formData
+        });
+        console.log("Email sent successfully via Web3Forms");
+      } catch (err) {
+        console.error("Web3Forms email error:", err);
+      }
+
+      // 3. Save to MongoDB (Backup Database)
 
       const payload = {
         position: positionTitle,
