@@ -65,14 +65,14 @@ export const getInquiriesHandler = async (
 };
 
 /**
- * Save career job application to MongoDB
+ * Save career job application to MongoDB (with resume file)
  */
 export const createApplicationHandler = async (
   req: express.Request,
   res: express.Response
 ) => {
   try {
-    const { position, name, email, phone, qualification, languages, experience, resumeName } = req.body;
+    const { position, name, email, phone, qualification, languages, experience, resumeName, resumeData, resumeMimeType } = req.body;
 
     const cleanPosition = sanitize(position);
     const cleanName = sanitize(name);
@@ -95,15 +95,17 @@ export const createApplicationHandler = async (
       languages: cleanLanguages,
       experience: cleanExperience,
       resumeName: resumeName || 'resume.pdf',
+      resumeData: resumeData || '',
+      resumeMimeType: resumeMimeType || 'application/pdf',
     });
 
     await newApplication.save();
 
-    console.log(`💼 New Job Application Saved to MongoDB: ${cleanName} for ${cleanPosition}`);
+    console.log(`💼 New Job Application Saved to MongoDB (with resume): ${cleanName} for ${cleanPosition}`);
 
     res.status(201).json({
       message: 'Job application submitted successfully!',
-      application: newApplication,
+      application: { ...newApplication.toObject(), resumeData: undefined },
     });
   } catch (error) {
     console.error('❌ Error saving application:', error);
@@ -112,17 +114,51 @@ export const createApplicationHandler = async (
 };
 
 /**
- * Fetch all job applications from MongoDB for company access
+ * Fetch all job applications from MongoDB (excludes resumeData for performance)
  */
 export const getApplicationsHandler = async (
   _req: express.Request,
   res: express.Response
 ) => {
   try {
-    const applications = await ApplicationModel.find().sort({ createdAt: -1 });
+    const applications = await ApplicationModel.find()
+      .select('-resumeData')
+      .sort({ createdAt: -1 });
     res.json(applications);
   } catch (error) {
     console.error('❌ Error fetching applications:', error);
     res.status(500).json({ message: 'Error fetching applications' });
+  }
+};
+
+/**
+ * Download a specific application's resume file
+ */
+export const getApplicationResumeHandler = async (
+  req: express.Request,
+  res: express.Response
+) => {
+  try {
+    const { id } = req.params;
+    const application = await ApplicationModel.findById(id).select('resumeName resumeData resumeMimeType');
+
+    if (!application || !application.resumeData) {
+      return res.status(404).json({ message: 'Resume not found for this application.' });
+    }
+
+    const fileBuffer = Buffer.from(application.resumeData, 'base64');
+    const mimeType = application.resumeMimeType || 'application/pdf';
+    const fileName = application.resumeName || 'resume.pdf';
+
+    res.set({
+      'Content-Type': mimeType,
+      'Content-Disposition': `attachment; filename="${fileName}"`,
+      'Content-Length': fileBuffer.length.toString(),
+    });
+
+    res.send(fileBuffer);
+  } catch (error) {
+    console.error('❌ Error downloading resume:', error);
+    res.status(500).json({ message: 'Error downloading resume' });
   }
 };

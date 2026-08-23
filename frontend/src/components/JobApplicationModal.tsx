@@ -97,6 +97,24 @@ const JobApplicationModal: React.FC<JobApplicationModalProps> = ({
       // API base URL helper
       const apiBase = getApiBaseUrl();
 
+      // Convert resume file to Base64 for storage in MongoDB
+      let resumeBase64 = '';
+      let resumeMimeType = 'application/pdf';
+      if (resumeFile) {
+        resumeBase64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = reader.result as string;
+            // Strip the data URL prefix (e.g., "data:application/pdf;base64,")
+            const base64 = result.split(',')[1] || '';
+            resolve(base64);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(resumeFile);
+        });
+        resumeMimeType = resumeFile.type || 'application/pdf';
+      }
+
       const payload = {
         position: positionTitle,
         name: cleanName,
@@ -106,6 +124,8 @@ const JobApplicationModal: React.FC<JobApplicationModalProps> = ({
         languages: cleanLanguages,
         experience: cleanExperience,
         resumeName: resumeFile ? resumeFile.name : 'resume.pdf',
+        resumeData: resumeBase64,
+        resumeMimeType: resumeMimeType,
         createdAt: new Date().toISOString(),
       };
 

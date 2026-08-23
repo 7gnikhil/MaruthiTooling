@@ -10,6 +10,7 @@ import {
   getInquiriesHandler,
   createApplicationHandler,
   getApplicationsHandler,
+  getApplicationResumeHandler,
 } from './controllers/data.controller.js';
 import { getCareersHandler, createCareerHandler, deleteCareerHandler } from './controllers/career.controller.js';
 import { connectDB } from './config/db.js';
@@ -39,6 +40,7 @@ app.get('/api/inquiry', getInquiriesHandler);
 // ── Career Applications (MongoDB) ───────────────────────────────
 app.post('/api/applications', createApplicationHandler);
 app.get('/api/applications', getApplicationsHandler);
+app.get('/api/applications/:id/resume', getApplicationResumeHandler);
 
 // ── Careers Job Listings ────────────────────────────────────────
 app.get('/api/careers', getCareersHandler);

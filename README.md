@@ -1,64 +1,166 @@
-# Maruthi Toolings Website
+# 🛠️ Maruthi Toolings — Precision Plastic Injection Mould Manufacturer
 
-Full-stack company website for **Maruthi Toolings** — a precision plastic injection mould manufacturer based in Hyderabad, India.
+> **Official Web Platform for Maruthi Toolings** — An industrial-grade, full-stack web application designed for a premier manufacturer of precision plastic injection moulds and high-precision machined components based in Hyderabad, India.
 
-## Project Structure
+---
+
+## 🌟 Overview
+
+**Maruthi Toolings** is a modern, high-performance web platform built to showcase precision tooling capabilities, product engineering, CNC/EDM machining services, and custom mould manufacturing solutions. 
+
+The website delivers a high-tech UI/UX tailored for B2B clients, featuring interactive product galleries, an AI-powered customer assistant, job application portal, and real-time Request for Quote (RFQ) inquiry handling with backend database integration.
+
+---
+
+## ✨ Key Features
+
+- ⚙️ **Interactive Product Showcase**: Detailed catalog covering Injection Moulds, Blow Moulds, Compression Moulds, Hot Runner Systems, and Precision Machined Parts with interactive slideshows, category filtering, and high-resolution lightboxes.
+- 📐 **Comprehensive Services Hub**: Visual breakdown of core manufacturing solutions — CAD/CAM 3D Design (UG NX/Creo), High-Speed CNC Milling, Wire-Cut EDM & ZNC Sparking, Precision Grinding, and CMM Inspection.
+- 🤖 **Interactive AI Assistant / Chatbot**: Integrated customer support bot providing automated instant responses to inquiries, product details, service capabilities, and interactive audio feedback.
+- 💼 **Career Portal & Online Applications**: Live job listings for Tool Designers, CNC Operators, VMC Programmers, and Quality Engineers, featuring modal application forms and database tracking.
+- 📩 **RFQ & Contact Inquiry Engine**: Direct client quote request system saving submission data securely to MongoDB Atlas with email integration capabilities.
+- 📥 **Admin Management Inbox**: Embedded admin inbox modal for viewing, filtering, and managing incoming customer inquiries and candidate job applications.
+- 🎨 **Modern Futuristic UI/UX**: Dark-mode industrial aesthetic, responsive layouts, glassmorphism elements, micro-animations, and optimized performance.
+
+---
+
+## 🛠️ Tech Stack
+
+### **Frontend (Client)**
+- **Framework**: [React 19](https://react.dev/) + [Vite](https://vitejs.dev/)
+- **Language**: [TypeScript](https://www.typescriptlang.org/)
+- **Styling**: Vanilla CSS3 with Modern CSS Variables, Responsive Grid/Flexbox, & Custom Glassmorphism
+- **Icons**: Custom SVG & Lucide Icons
+
+### **Backend (Server)**
+- **Runtime**: [Node.js](https://nodejs.org/)
+- **Framework**: [Express.js](https://expressjs.com/) (TypeScript)
+- **Database**: [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) with [Mongoose ODM](https://mongoosejs.com/)
+- **API Architecture**: RESTful API design with CORS configuration and environment isolation
+
+### **Deployment Platform**
+- **Frontend Hosting**: Vercel (`frontend/vercel.json`)
+- **Backend Hosting**: Render (`backend/`)
+
+---
+
+## 📁 Project Structure
 
 ```
 MaruthiTOOLS/
-├── frontend/          # React + Vite (client)
+├── frontend/                  # React + Vite Client Application
 │   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── api/
-│   │   └── ...
+│   │   ├── api/               # API service layer & Axios/Fetch handlers
+│   │   ├── components/        # Reusable UI components (Header, Footer, Chatbot, Modals)
+│   │   ├── pages/             # Page views (Home, Products, Services, About Us, Careers, Contact)
+│   │   ├── types/             # Frontend TypeScript type definitions
+│   │   ├── App.tsx            # Main App Router & layout
+│   │   └── main.tsx           # React entry point
+│   ├── public/                # Static assets, images, and audio effects
+│   ├── vercel.json            # Deployment routing config for Vercel
 │   └── package.json
-├── backend/           # Express + MongoDB (server)
+│
+├── backend/                   # Express + TypeScript Server API
 │   ├── src/
-│   │   ├── controllers/
-│   │   ├── models/
-│   │   ├── config/
-│   │   └── ...
+│   │   ├── config/            # Database connection & server environment config
+│   │   ├── controllers/       # Business logic handlers for API endpoints
+│   │   ├── models/            # Mongoose Schemas (Inquiry, Application, Product, Career)
+│   │   ├── seed/              # Database seeder scripts (careers data)
+│   │   └── server.ts          # Express application entrypoint
 │   └── package.json
-├── .env               # Environment variables (shared)
-└── package.json       # Root orchestrator
+│
+├── .env                       # Environment variables configuration
+├── .gitignore
+└── package.json               # Root monorepo script runner
 ```
 
-## Getting Started
+---
 
-### Install Dependencies
+## 🚀 Getting Started
 
-```bash
-npm run install:all
-```
+### Prerequisites
 
-### Development
+- [Node.js](https://nodejs.org/) (v18 or higher)
+- [npm](https://www.npmjs.com/) (v9 or higher)
+- [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) database connection string
 
-Run both frontend and backend simultaneously:
+---
+
+### Installation & Setup
+
+1. **Clone the Repository**
+   ```bash
+   git clone https://github.com/7gnikhil/MaruthiTOOLS.git
+   cd MaruthiTOOLS
+   ```
+
+2. **Install All Dependencies** (Root, Frontend, & Backend)
+   ```bash
+   npm run install:all
+   ```
+
+3. **Configure Environment Variables**
+   Create a `.env` file in the root directory (or update existing `.env`):
+   ```env
+   MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/maruthi_toolings
+   PORT=5000
+   VITE_API_URL=http://localhost:5000/api
+   ```
+
+4. **Seed Database (Optional)**
+   Populate initial career openings data into MongoDB:
+   ```bash
+   cd backend
+   npm run seed:careers
+   cd ..
+   ```
+
+---
+
+## 💻 Running Locally
+
+You can run both the frontend client and backend API server simultaneously from the root directory:
 
 ```bash
 npm run dev
 ```
 
-Or run them separately:
+Alternatively, run components individually:
+
+- **Frontend Only** (Vite Dev Server on `http://localhost:5173`):
+  ```bash
+  npm run dev:frontend
+  ```
+
+- **Backend Only** (Express API on `http://localhost:5000`):
+  ```bash
+  npm run dev:backend
+  ```
+
+---
+
+## 📦 Production Build
+
+To test or generate production builds locally:
 
 ```bash
-npm run dev:frontend   # Vite dev server (default: http://localhost:5173)
-npm run dev:backend    # Express API server (default: http://localhost:5000)
-```
-
-### Production Build
-
-```bash
+# Build both frontend and backend
 npm run build
+
+# Start backend server in production mode
 npm start
 ```
 
-## Environment Variables
+---
 
-Create a `.env` file in the project root:
+## 📬 Contact & Support
 
-```env
-MONGODB_URI=your_mongodb_connection_string
-PORT=5000
-```
+**Maruthi Toolings**  
+📍 Hyderabad, Telangana, India  
+📧 Email: info@maruthitoolings.com  
+🌐 Website: [Maruthi Toolings](https://maruthitoolings.com)
+
+---
+
+*Made with ❤️ for Precision Engineering & Tooling Excellence.*
+

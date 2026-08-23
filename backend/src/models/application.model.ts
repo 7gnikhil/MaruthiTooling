@@ -9,6 +9,8 @@ export interface IApplication extends Document {
   languages: string;
   experience: string;
   resumeName?: string;
+  resumeData?: string;      // Base64-encoded file content
+  resumeMimeType?: string;  // e.g. 'application/pdf'
   createdAt: Date;
 }
 
@@ -21,6 +23,8 @@ const applicationSchema: Schema = new Schema({
   languages: { type: String, required: true },
   experience: { type: String, required: true },
   resumeName: { type: String },
+  resumeData: { type: String },       // Base64 string of file
+  resumeMimeType: { type: String },   // MIME type for download
   createdAt: { type: Date, default: Date.now },
 });
 

@@ -58,3 +58,27 @@ export const fetchApplications = async () => {
     return [];
   }
 };
+
+/**
+ * Download a resume file for a specific application
+ */
+export const downloadResume = async (applicationId: string, resumeName: string) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/applications/${applicationId}/resume`);
+    if (!response.ok) throw new Error(`Server error: ${response.status}`);
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = resumeName || 'resume.pdf';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error('Error downloading resume:', error);
+    throw error;
+  }
+};
+
