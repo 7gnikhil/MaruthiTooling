@@ -116,8 +116,9 @@ const JobApplicationModal: React.FC<JobApplicationModalProps> = ({
       }
 
       // 2. Send Email with Attachment directly to HR using Web3Forms
+      const web3AccessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || "fd0ebe88-bd79-4d56-9a8c-68731bb08712";
       const web3formData = new FormData();
-      web3formData.append("access_key", "fd0ebe88-bd79-4d56-9a8c-68731bb08712");
+      web3formData.append("access_key", web3AccessKey);
       web3formData.append("subject", `New Job Application: ${cleanName} for ${positionTitle}`);
       web3formData.append("Position", positionTitle);
       web3formData.append("Full Name", cleanName);
