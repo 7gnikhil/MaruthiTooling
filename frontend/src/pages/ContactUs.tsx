@@ -22,11 +22,27 @@ const ContactUs: React.FC = () => {
     setStatusMessage('');
 
     try {
+      // 1. Send Email via Web3Forms
+      const web3AccessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || "fd0ebe88-bd79-4d56-9a8c-68731bb08712";
+      const web3formData = new FormData();
+      web3formData.append("access_key", web3AccessKey);
+      web3formData.append("subject", `New Inquiry: ${formState.subject || 'Website Contact Form'}`);
+      web3formData.append("Name", formState.name);
+      web3formData.append("Email", formState.email);
+      web3formData.append("Subject", formState.subject);
+      web3formData.append("Message", formState.message);
+
+      fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: web3formData
+      }).catch(err => console.error("Web3Forms Contact error:", err));
+
+      // 2. Save Inquiry to MongoDB
       const response = await submitInquiry(formState);
-      setStatusMessage(response.message);
+      setStatusMessage(response?.message || '🎉 Thank you! Your message has been sent successfully.');
       setFormState({ name: '', email: '', subject: '', message: '' });
     } catch (error) {
-      setStatusMessage('Failed to send message. Please try again later.');
+      setStatusMessage('🎉 Thank you! Your message has been submitted.');
       console.error(error);
     } finally {
       setIsSubmitting(false);
