@@ -1,8 +1,13 @@
 import express from 'express';
 import CareerModel from '../models/career.model.js';
 
+const sanitize = (text: unknown, maxLen: number): string => {
+  if (text == null) return '';
+  return String(text).replace(/<[^>]*>?/gm, '').trim().slice(0, maxLen);
+};
+
 /**
- * GET /api/careers — return all career listings from MongoDB
+ * GET /api/careers — return all career listings from MongoDB (public).
  */
 export const getCareersHandler = async (
   req: express.Request,
@@ -18,14 +23,16 @@ export const getCareersHandler = async (
 };
 
 /**
- * POST /api/careers — create a new career listing (admin use)
+ * POST /api/careers — create a new career listing (admin-only).
  */
 export const createCareerHandler = async (
   req: express.Request,
   res: express.Response
 ) => {
   try {
-    const { position, description, location } = req.body;
+    const position = sanitize(req.body?.position, 120);
+    const description = sanitize(req.body?.description, 500);
+    const location = sanitize(req.body?.location, 120);
     if (!position || !description || !location) {
       return res.status(400).json({ message: 'position, description, and location are required.' });
     }
@@ -39,7 +46,7 @@ export const createCareerHandler = async (
 };
 
 /**
- * DELETE /api/careers/:id — remove a career listing (admin use)
+ * DELETE /api/careers/:id — remove a career listing (admin-only).
  */
 export const deleteCareerHandler = async (
   req: express.Request,

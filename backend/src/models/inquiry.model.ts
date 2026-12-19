@@ -6,6 +6,10 @@ const inquirySchema: Schema = new Schema({
   email: { type: String, required: true },
   subject: { type: String },
   message: { type: String, required: true },
+  // Optional RFQ drawing attachment (Base64, ≤ 5 MB — validated in the controller)
+  drawingName: { type: String },
+  drawingData: { type: String },
+  drawingMimeType: { type: String },
   createdAt: { type: Date, default: Date.now },
 });
 

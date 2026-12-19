@@ -37,5 +37,8 @@ export interface Inquiry {
   email: string;
   subject?: string;
   message: string;
+  drawingName?: string;
+  drawingData?: string;
+  drawingMimeType?: string;
   createdAt?: Date;
 }
