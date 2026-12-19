@@ -1,6 +1,7 @@
 import express from 'express';
 import InquiryModel from '../models/inquiry.model.js';
 import ApplicationModel from '../models/application.model.js';
+import { sendInquiryAlert, sendApplicationAlert } from '../mail.js';
 
 // ── Validation helpers (Phase-0 hardening) ──────────────────────
 const sanitize = (text: unknown, maxLen: number): string => {
@@ -102,6 +103,17 @@ export const createInquiryHandler = async (
 
     console.log(`📩 New inquiry saved: ${cleanEmail}`);
 
+    // Email the company inbox so the RFQ is seen immediately, not only
+    // when someone polls the admin API. Fail-open: never blocks the reply.
+    void sendInquiryAlert({
+      id: String(newInquiry._id),
+      name: cleanName,
+      email: cleanEmail,
+      subject: cleanSubject,
+      message: cleanMessage,
+      drawingName: typeof inquiry.drawingName === 'string' ? inquiry.drawingName : undefined,
+    });
+
     // Return only the id — never echo stored PII back to the client.
     res.status(201).json({
       message: 'Inquiry submitted successfully! We will contact you soon.',
@@ -191,6 +203,18 @@ export const createApplicationHandler = async (
     await newApplication.save();
 
     console.log(`💼 New job application saved: ${cleanName} for ${cleanPosition}`);
+
+    void sendApplicationAlert({
+      id: String(newApplication._id),
+      position: cleanPosition,
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      qualification: cleanQualification,
+      languages: cleanLanguages,
+      experience: cleanExperience,
+      resumeName: typeof application.resumeName === 'string' ? application.resumeName : undefined,
+    });
 
     res.status(201).json({
       message: 'Job application submitted successfully!',

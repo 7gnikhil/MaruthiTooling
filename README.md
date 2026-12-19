@@ -30,6 +30,22 @@ Deploying this branch requires setting `ADMIN_API_TOKEN` (and `MONGO_URI`)
 in the host environment. The live `main` site is untouched until this
 branch is merged and deployed deliberately.
 
+## Email alerts for form submissions (branch `rfq-email-alerts`)
+
+Form submissions are saved to MongoDB; this branch adds an email alert so
+the company inbox is notified the moment an inquiry or job application
+arrives (`backend/src/mail.ts`, wired into both create handlers). The
+alert's Reply-To is the customer/candidate, so replying answers them
+directly. Drawing/resume files stay in the database record (the alert
+names the file and record ID).
+
+To switch alerts on, set in the host environment (see `.env.example`):
+`SMTP_USER` + `SMTP_PASS` (for Gmail: an App Password, which needs
+2-Step Verification on that account), optionally `SMTP_HOST`/`SMTP_PORT`
+(default `smtp.gmail.com:465`) and `ALERT_EMAIL_TO` (default
+`infomaruthitooling@gmail.com`). Alerts fail open: if SMTP is missing or
+sending fails, submissions still save and the visitor still sees success.
+
 ## Tech Stack
 ```bash
 Static HTML/CSS/JS + Three.js/GSAP (Vite build)
