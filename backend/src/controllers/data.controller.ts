@@ -2,61 +2,127 @@ import express from 'express';
 import InquiryModel from '../models/inquiry.model.js';
 import ApplicationModel from '../models/application.model.js';
 
-// Input sanitization helper
-const sanitize = (text: string) => {
-  if (!text) return '';
-  return String(text).replace(/<[^>]*>?/gm, '').trim();
+// ── Validation helpers (Phase-0 hardening) ──────────────────────
+const sanitize = (text: unknown, maxLen: number): string => {
+  if (text == null) return '';
+  return String(text).replace(/<[^>]*>?/gm, '').trim().slice(0, maxLen);
 };
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const isValidEmail = (email: string) => EMAIL_RE.test(email) && email.length <= 254;
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB, matches the frontend checks
+
+const DRAWING_MIME_TYPES = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'application/octet-stream', // CAD files (DWG/DXF/STEP) often arrive as octet-stream
+  'application/acad',
+  'image/vnd.dwg',
+  'application/step',
+]);
+
+const RESUME_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+
+/** Returns decoded byte length, or -1 when the payload is not valid Base64. */
+const base64ByteLength = (data: string): number => {
+  if (!/^[A-Za-z0-9+/=\s]+$/.test(data)) return -1;
+  return Buffer.byteLength(data.replace(/\s/g, ''), 'base64');
+};
+
+const safeFileName = (name: unknown, fallback: string): string => {
+  const base = String(name || '').split(/[\\/]/).pop() || '';
+  const cleaned = base.replace(/[^\w.\- ]/g, '').trim().slice(0, 120);
+  return cleaned || fallback;
+};
+
+/** Honeypot: bots fill the hidden "website" field; humans never see it. */
+const isHoneypotTripped = (body: Record<string, unknown>) =>
+  typeof body.website === 'string' && body.website.trim() !== '';
+
 /**
- * Save contact inquiry to MongoDB
+ * Save contact / RFQ inquiry to MongoDB (public form endpoint).
+ * Accepts an optional drawing file (Base64) from the RFQ form.
  */
 export const createInquiryHandler = async (
   req: express.Request,
   res: express.Response
 ) => {
   try {
-    const { name, email, subject, message } = req.body;
+    if (isHoneypotTripped(req.body || {})) {
+      // Pretend success so bots learn nothing; store nothing.
+      return res.status(201).json({ message: 'Inquiry submitted successfully! We will contact you soon.' });
+    }
 
-    const cleanName = sanitize(name);
-    const cleanEmail = sanitize(email);
-    const cleanSubject = sanitize(subject);
-    const cleanMessage = sanitize(message);
+    const { name, email, subject, message, drawingName, drawingData, drawingMimeType } = req.body;
+
+    const cleanName = sanitize(name, 100);
+    const cleanEmail = sanitize(email, 254);
+    const cleanSubject = sanitize(subject, 200);
+    const cleanMessage = sanitize(message, 4000);
 
     if (!cleanEmail || !cleanMessage) {
       return res.status(400).json({ message: 'Email and message are required.' });
     }
+    if (!isValidEmail(cleanEmail)) {
+      return res.status(400).json({ message: 'Please provide a valid email address.' });
+    }
 
-    const newInquiry = new InquiryModel({
+    const inquiry: Record<string, unknown> = {
       name: cleanName,
       email: cleanEmail,
       subject: cleanSubject,
       message: cleanMessage,
-    });
+    };
 
+    if (drawingData) {
+      const mime = String(drawingMimeType || 'application/octet-stream').toLowerCase();
+      if (!DRAWING_MIME_TYPES.has(mime)) {
+        return res.status(400).json({ message: 'Drawing must be a PDF, CAD (DWG/DXF/STEP) or image file.' });
+      }
+      const size = base64ByteLength(String(drawingData));
+      if (size < 0) {
+        return res.status(400).json({ message: 'Drawing file could not be read. Please try again.' });
+      }
+      if (size > MAX_FILE_BYTES) {
+        return res.status(413).json({ message: 'Drawing file is larger than 5 MB. Please attach a smaller file.' });
+      }
+      inquiry.drawingName = safeFileName(drawingName, 'drawing.pdf');
+      inquiry.drawingMimeType = mime;
+      inquiry.drawingData = String(drawingData);
+    }
+
+    const newInquiry = new InquiryModel(inquiry);
     await newInquiry.save();
 
-    console.log(`📩 New Contact Message Saved to MongoDB: ${cleanEmail}`);
+    console.log(`📩 New inquiry saved: ${cleanEmail}`);
 
+    // Return only the id — never echo stored PII back to the client.
     res.status(201).json({
       message: 'Inquiry submitted successfully! We will contact you soon.',
-      inquiry: newInquiry,
+      id: newInquiry._id,
     });
   } catch (error) {
     console.error('❌ Error saving inquiry:', error);
-    res.status(500).json({ message: 'Error submitting inquiry' });
+    res.status(500).json({ message: 'Error submitting inquiry. Please try again or email us directly.' });
   }
 };
 
 /**
- * Fetch all contact inquiries from MongoDB for company access
+ * Fetch all contact inquiries (admin-only; guarded in server.ts).
+ * Drawing payloads are excluded from the list response.
  */
 export const getInquiriesHandler = async (
   _req: express.Request,
   res: express.Response
 ) => {
   try {
-    const inquiries = await InquiryModel.find().sort({ createdAt: -1 });
+    const inquiries = await InquiryModel.find().select('-drawingData').sort({ createdAt: -1 });
     res.json(inquiries);
   } catch (error) {
     console.error('❌ Error fetching inquiries:', error);
@@ -65,28 +131,36 @@ export const getInquiriesHandler = async (
 };
 
 /**
- * Save career job application to MongoDB (with resume file)
+ * Save career job application to MongoDB (public form endpoint).
+ * Resume is optional; when present it must be PDF/DOC/DOCX ≤ 5 MB.
  */
 export const createApplicationHandler = async (
   req: express.Request,
   res: express.Response
 ) => {
   try {
-    const { position, name, email, phone, qualification, languages, experience, resumeName, resumeData, resumeMimeType } = req.body;
-
-    const cleanPosition = sanitize(position);
-    const cleanName = sanitize(name);
-    const cleanEmail = sanitize(email);
-    const cleanPhone = sanitize(phone);
-    const cleanQualification = sanitize(qualification);
-    const cleanLanguages = sanitize(languages);
-    const cleanExperience = sanitize(experience);
-
-    if (!cleanPosition || !cleanName || !cleanEmail || !cleanPhone || !cleanQualification) {
-      return res.status(400).json({ message: 'All required application fields must be provided.' });
+    if (isHoneypotTripped(req.body || {})) {
+      return res.status(201).json({ message: 'Job application submitted successfully!' });
     }
 
-    const newApplication = new ApplicationModel({
+    const { position, name, email, phone, qualification, languages, experience, resumeName, resumeData, resumeMimeType } = req.body;
+
+    const cleanPosition = sanitize(position, 120);
+    const cleanName = sanitize(name, 100);
+    const cleanEmail = sanitize(email, 254);
+    const cleanPhone = sanitize(phone, 30);
+    const cleanQualification = sanitize(qualification, 200);
+    const cleanLanguages = sanitize(languages, 200);
+    const cleanExperience = sanitize(experience, 200);
+
+    if (!cleanPosition || !cleanName || !cleanEmail || !cleanPhone || !cleanQualification) {
+      return res.status(400).json({ message: 'Position, name, email, phone and qualification are required.' });
+    }
+    if (!isValidEmail(cleanEmail)) {
+      return res.status(400).json({ message: 'Please provide a valid email address.' });
+    }
+
+    const application: Record<string, unknown> = {
       position: cleanPosition,
       name: cleanName,
       email: cleanEmail,
@@ -94,27 +168,43 @@ export const createApplicationHandler = async (
       qualification: cleanQualification,
       languages: cleanLanguages,
       experience: cleanExperience,
-      resumeName: resumeName || 'resume.pdf',
-      resumeData: resumeData || '',
-      resumeMimeType: resumeMimeType || 'application/pdf',
-    });
+    };
 
+    if (resumeData) {
+      const mime = String(resumeMimeType || 'application/pdf').toLowerCase();
+      if (!RESUME_MIME_TYPES.has(mime)) {
+        return res.status(400).json({ message: 'Resume must be a PDF, DOC or DOCX file.' });
+      }
+      const size = base64ByteLength(String(resumeData));
+      if (size < 0) {
+        return res.status(400).json({ message: 'Resume file could not be read. Please try again.' });
+      }
+      if (size > MAX_FILE_BYTES) {
+        return res.status(413).json({ message: 'Resume file is larger than 5 MB. Please attach a smaller file.' });
+      }
+      application.resumeName = safeFileName(resumeName, 'resume.pdf');
+      application.resumeMimeType = mime;
+      application.resumeData = String(resumeData);
+    }
+
+    const newApplication = new ApplicationModel(application);
     await newApplication.save();
 
-    console.log(`💼 New Job Application Saved to MongoDB (with resume): ${cleanName} for ${cleanPosition}`);
+    console.log(`💼 New job application saved: ${cleanName} for ${cleanPosition}`);
 
     res.status(201).json({
       message: 'Job application submitted successfully!',
-      application: { ...newApplication.toObject(), resumeData: undefined },
+      id: newApplication._id,
     });
   } catch (error) {
     console.error('❌ Error saving application:', error);
-    res.status(500).json({ message: 'Error submitting job application' });
+    res.status(500).json({ message: 'Error submitting job application. Please try again or email your resume.' });
   }
 };
 
 /**
- * Fetch all job applications from MongoDB (excludes resumeData for performance)
+ * Fetch all job applications (admin-only; guarded in server.ts).
+ * Excludes resumeData for performance.
  */
 export const getApplicationsHandler = async (
   _req: express.Request,
@@ -132,7 +222,7 @@ export const getApplicationsHandler = async (
 };
 
 /**
- * Download a specific application's resume file
+ * Download a specific application's resume file (admin-only).
  */
 export const getApplicationResumeHandler = async (
   req: express.Request,
@@ -147,13 +237,16 @@ export const getApplicationResumeHandler = async (
     }
 
     const fileBuffer = Buffer.from(application.resumeData, 'base64');
-    const mimeType = application.resumeMimeType || 'application/pdf';
-    const fileName = application.resumeName || 'resume.pdf';
+    const mimeType = RESUME_MIME_TYPES.has(application.resumeMimeType || '')
+      ? application.resumeMimeType
+      : 'application/pdf';
+    const fileName = safeFileName(application.resumeName, 'resume.pdf');
 
     res.set({
       'Content-Type': mimeType,
       'Content-Disposition': `attachment; filename="${fileName}"`,
       'Content-Length': fileBuffer.length.toString(),
+      'X-Content-Type-Options': 'nosniff',
     });
 
     res.send(fileBuffer);
