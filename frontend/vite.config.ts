@@ -1,16 +1,11 @@
 import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
-// The v4 redesign is a static single-page site (index.html + public/assets).
-// Three.js is loaded from CDN via an import map at runtime, so Rollup must
-// treat "three" (and its addons) as external instead of bundling them.
-// Vite copies public/ verbatim and emits dist/index.html; the Express
-// backend serves dist/ and the /api routes on the same origin in production.
+// https://vitejs.dev/config/
 export default defineConfig({
+  plugins: [react()],
   build: {
     outDir: 'dist',
-    rollupOptions: {
-      external: [/^three($|\/)/],
-    },
   },
   server: {
     proxy: {
