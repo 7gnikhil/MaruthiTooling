@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 430">
+<g transform="translate(137,18) scale(0.62)">
+<polygon points="46,44 254,44 264,54 264,122 216,122 150,182 84,122 36,122 36,54" fill="#0D295E"/>
+<polygon points="36,192 84,192 150,252 216,192 264,192 264,246 254,256 46,256 36,246" fill="#0D73D9"/>
+</g>
+<text x="230" y="262" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="52" font-weight="800" fill="#0D295E" letter-spacing="5">MARUTHI</text>
+<rect x="115" y="280" width="230" height="3" fill="#0D73D9"/>
+<text x="230" y="318" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#0D73D9" letter-spacing="13">TOOLINGS</text>
+<text x="230" y="352" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="600" fill="#5B6B7F" letter-spacing="3">PRECISION INJECTION MOULDS</text>
+</svg>
