@@ -3,11 +3,36 @@
 > **Official Web Platform for Maruthi Toolings** — An industrial-grade, full-stack web application designed for a premier manufacturer of precision plastic injection moulds and high-precision machined components based in Hyderabad, India.
 > The main motivation to build this website is to Showcase their products and their services.
 
-Click [here](https://maruthitools-1.onrender.com/) to view the deployed website.
+Click [here](https://maruthitoolings.in/) to view the deployed website.
 
-## Tech Stack 
+## Redesign v4 (branch `redesign-v4`)
+
+This branch carries the approved v4 redesign: a laptop-first cinematic site
+with a scroll-driven 3D mould build (Three.js + GSAP), the real 16-mould
+portfolio with filters, and WebP imagery. The frontend is a static page
+built by Vite (`frontend/index.html` + `frontend/public/assets`); the
+Express backend serves it and the `/api` routes on the same origin.
+
+Phase-0 security fixes on this branch:
+
+- Admin endpoints (`GET /api/inquiry`, `GET /api/applications`, resume
+  download, career create/delete) require `Authorization: Bearer
+  <ADMIN_API_TOKEN>` and fail closed when the token is unset.
+- CORS is restricted to the site's own origins (`ALLOWED_ORIGINS` override).
+- Public form endpoints are rate-limited, validated (email format, file
+  type/size), honeypot-protected, and fail loudly — no silent fallbacks.
+- The browser-side Web3Forms integration was removed; forms post to this
+  backend only. **The previously exposed Web3Forms key must still be
+  rotated in the Web3Forms dashboard** (it remains in git history).
+- `/api/health` reports database connectivity honestly.
+
+Deploying this branch requires setting `ADMIN_API_TOKEN` (and `MONGO_URI`)
+in the host environment. The live `main` site is untouched until this
+branch is merged and deployed deliberately.
+
+## Tech Stack
 ```bash
-React
+Static HTML/CSS/JS + Three.js/GSAP (Vite build)
 Node.js
 Express.js
 MongoDB
